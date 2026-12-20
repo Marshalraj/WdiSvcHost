@@ -201,8 +201,15 @@ jobs:
           architecture: x64
 
       - name: Put Flutter on PATH
-        shell: bash
-        run: echo "$FLUTTER_ROOT/bin" >> "$GITHUB_PATH"
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:FLUTTER_ROOT 'bin'
+          if (-not (Test-Path (Join-Path $bin 'flutter.bat'))) {
+            $f = Get-ChildItem -Path $env:FLUTTER_ROOT -Depth 2 -Filter flutter.bat -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($f) { $bin = $f.DirectoryName } else { throw "flutter.bat not found under $env:FLUTTER_ROOT" }
+          }
+          Write-Host "Flutter bin: $bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Force arm64 Dart SDK + engine
         # The x64 SDK subosito installs bundles an x64 Dart with a matching engine-dart-sdk.stamp,
